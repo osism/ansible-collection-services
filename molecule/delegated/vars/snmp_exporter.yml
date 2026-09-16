@@ -1,0 +1,5 @@
+---
+operator_user: zuul
+operator_group: zuul
+
+snmp_exporter_snmp_config: /tmp/snmp_exporter/snmp.yaml
