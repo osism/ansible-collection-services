@@ -1,0 +1,14 @@
+---
+# The package starts the service right away. Without our configuration it would
+# listen on all addresses until the handlers run, so write that first.
+- name: Include config tasks
+  ansible.builtin.include_tasks: config.yml
+  tags: config
+
+- name: Include install tasks
+  ansible.builtin.include_tasks: install.yml
+  tags: install
+
+- name: Include service tasks
+  ansible.builtin.include_tasks: service.yml
+  tags: service
