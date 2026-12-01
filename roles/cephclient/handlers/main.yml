@@ -9,13 +9,6 @@
   retries: 10
   delay: 20
   notify:
-    - Ensure that all containers are up
-
-- name: Ensure that all containers are up
-  ansible.builtin.command:
-    cmd: docker compose --project-directory /opt/cephclient up -d
-  changed_when: true
-  notify:
     - Wait for an healthy service
 
 # NOTE: The command returns a list of IDs of containers from the service
