@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This file was started on December 19, 2020. Changes prior to this date are not included in the CHANGELOG.
 
+## [v0.20261202.1] - 2026-12-02
+
+### Added
+- frr: Add a `warn` mode for `frr_check_loopback_interface` that reports a missing loopback interface as an ignored error instead of failing the play (osism/ansible-collection-services#2200)
+
+### Changed
+- frr: Enable `frr_check_loopback_interface` by default, accept a loopback interface declared in netplan but not yet up, and only warn instead of failing during the first-boot play (osism/ansible-collection-services#2200)
+
+### Fixed
+- Retry a failed service start/restart like any other attempt instead of crashing on a missing status, so the actual systemd error is reported (osism/ansible-collection-services#2203)
+- Remove the redundant `docker compose up -d` handler after a compose unit restart that could race with container creation and fail with a container name conflict (osism/ansible-collection-services#2205)
+
+### Dependencies
+- molecule 26.11.0 → 26.11.1 (osism/ansible-collection-services#2204)
+
 ## [v0.20261123.0] - 2026-11-23
 
 ### Fixed
