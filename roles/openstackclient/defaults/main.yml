@@ -33,6 +33,12 @@ openstackclient_image: "{{ docker_registry_openstackclient }}/osism/openstackcli
 
 openstackclient_container_name: openstackclient
 
+# Backend of the /usr/local/bin/openstack wrapper
+#   osismclient:     delegate to "osism openstack" in the osismclient container
+#                    (manager only; resolves os_password_<cloud> from the vault)
+#   openstackclient: call openstack in the openstackclient container
+openstackclient_wrapper_backend: "{{ 'osismclient' if inventory_hostname in groups.get('manager', []) else 'openstackclient' }}"
+
 openstackclient_network: 172.31.100.16/28
 openstackclient_network_enable_ipv6: false
 openstackclient_network_ipv6: fd00:dead:beef:cafd::/64

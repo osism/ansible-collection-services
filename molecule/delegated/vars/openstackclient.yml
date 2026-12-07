@@ -6,3 +6,8 @@ operator_group: zuul
 # environment's configuration.yml). openstackclient_version now defaults to it,
 # so supply a representative value here for the standalone molecule converge.
 openstack_version: "2025.1"
+
+# The molecule host is not in the manager group, so the backend would default
+# to openstackclient. Exercise the osismclient wrapper; the tests use a fake
+# docker, so no osismclient container is needed.
+openstackclient_wrapper_backend: osismclient
