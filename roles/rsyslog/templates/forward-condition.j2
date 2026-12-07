@@ -1,0 +1,7 @@
+# Ansible logs each module call with its arguments, secrets included:
+# as "ansible-<module>" from containers, and through the journal on hosts
+# under the interpreter's name, with target_log_info before "Invoked".
+if not ($programname startswith "ansible-"
+        or ($programname startswith "python"
+            and re_match($msg, '^ ?ansible-[^ ]+ .*Invoked with ')))
+then {{ rsyslog_forward_action }}

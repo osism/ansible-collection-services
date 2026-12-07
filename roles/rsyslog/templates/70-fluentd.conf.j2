@@ -1,1 +1,2 @@
-*.* @{{ rsyslog_fluentd_host }}:{{ rsyslog_fluentd_port }}
+{% set rsyslog_forward_action = '@' ~ rsyslog_fluentd_host ~ ':' ~ rsyslog_fluentd_port %}
+{% include 'forward-condition.j2' %}

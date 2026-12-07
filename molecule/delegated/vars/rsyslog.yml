@@ -1,1 +1,3 @@
 ---
+rsyslog_additional_host: 127.0.0.1
+rsyslog_additional_port: 5141

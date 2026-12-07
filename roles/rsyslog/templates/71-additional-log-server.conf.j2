@@ -1,5 +1,2 @@
-{% if rsyslog_additional_protocol|default('udp') == 'udp' %}
-*.* @{{ rsyslog_additional_host }}:{{ rsyslog_additional_port }}
-{% else %}
-*.* @@{{ rsyslog_additional_host }}:{{ rsyslog_additional_port }}
-{% endif %}
+{% set rsyslog_forward_action = ('@' if rsyslog_additional_protocol | default('udp') == 'udp' else '@@') ~ rsyslog_additional_host ~ ':' ~ rsyslog_additional_port %}
+{% include 'forward-condition.j2' %}
