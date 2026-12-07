@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This file was started on December 19, 2020. Changes prior to this date are not included in the CHANGELOG.
 
+## [v0.20261207.0] - 2026-12-07
+
+### Fixed
+- rsyslog: Stop forwarding Ansible module invocation lines (which can contain secrets) and auth/authpriv logs to fluentd and the additional log server by default, preventing secrets from leaking into OpenSearch (osism/ansible-collection-services#2209)
+
+### Dependencies
+- molecule 26.11.1 → 26.12.0 (osism/ansible-collection-services#2207)
+
 ## [v0.20261202.1] - 2026-12-02
 
 ### Added
