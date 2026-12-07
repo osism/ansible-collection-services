@@ -4,4 +4,7 @@
 if not ($programname startswith "ansible-"
         or ($programname startswith "python"
             and re_match($msg, '^ ?ansible-[^ ]+ .*Invoked with ')))
+{% if not rsyslog_forward_auth | bool %}
+   and not ($syslogfacility-text == "auth" or $syslogfacility-text == "authpriv")
+{% endif %}
 then {{ rsyslog_forward_action }}
