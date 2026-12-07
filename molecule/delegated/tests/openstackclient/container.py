@@ -1,3 +1,5 @@
+import shlex
+
 import pytest
 from ..util.util import get_ansible, get_variable
 
@@ -72,3 +74,165 @@ def test_bash_completion_script(host):
     assert bash_completion_script.user == "root"
     assert bash_completion_script.group == "root"
     assert bash_completion_script.mode == 0o644
+
+
+PREFIX = ["exec", "osismclient", "osism", "openstack"]
+CALLED = "FAKE_DOCKER_CALLED"
+
+
+def run_wrapper(host, args, env="", stdin="", fake_extra="", cmd=None):
+    """Run the wrapper with a fake docker that prints one argument per line.
+
+    The whole test is passed to the host as one shell string so that quoting
+    stays under our control (host.run without extra arguments does no
+    quoting). The fake docker leaves a marker file; if it exists afterwards,
+    CALLED is written to stderr. cmd replaces the plain wrapper call, for
+    tests that run the wrapper inside a shell loop.
+    """
+    quoted_args = " ".join(shlex.quote(a) for a in args)
+    if cmd is None:
+        cmd = f"/usr/local/bin/openstack {quoted_args}"
+    script = f"""
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+cat > "$d/docker" <<'EOF'
+#!/bin/sh
+touch "$(dirname "$0")/called"
+printf '%s\\n' "$@"
+{fake_extra}
+EOF
+chmod +x "$d/docker"
+export PATH="$d:$PATH"
+{stdin}env {env} {cmd}
+rc=$?
+if [ -e "$d/called" ]; then echo {CALLED} >&2; fi
+exit $rc
+"""
+    return host.run(script)
+
+
+def wrapper_lines(host, args, **kwargs):
+    result = run_wrapper(host, args, **kwargs)
+    assert result.rc == 0, result.stderr
+    return result.stdout.splitlines()
+
+
+def check_wrapper_backend(host):
+    check_openstackclient_install_type(host)
+    if get_variable(host, "openstackclient_wrapper_backend") != "osismclient":
+        pytest.skip("openstackclient_wrapper_backend mismatch")
+
+
+def test_wrapper_plain(host):
+    check_wrapper_backend(host)
+    assert wrapper_lines(host, ["server", "list"]) == PREFIX + ["--", "server", "list"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--os-cloud", "foo", "server", "list"],
+        ["--os-cloud=foo", "server", "list"],
+    ],
+)
+def test_wrapper_os_cloud_argument(host, args):
+    check_wrapper_backend(host)
+    assert wrapper_lines(host, args) == PREFIX + [
+        "--cloud",
+        "foo",
+        "--",
+        "server",
+        "list",
+    ]
+
+
+def test_wrapper_os_cloud_env(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(host, ["server", "list"], env="OS_CLOUD=bar")
+    assert lines == PREFIX + ["--cloud", "bar", "--", "server", "list"]
+
+
+def test_wrapper_os_cloud_argument_overrides_env(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(
+        host, ["--os-cloud", "foo", "server", "list"], env="OS_CLOUD=bar"
+    )
+    assert lines == PREFIX + ["--cloud", "foo", "--", "server", "list"]
+
+
+def test_wrapper_os_cloud_last_wins_anywhere(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(host, ["server", "--os-cloud", "a", "list", "--os-cloud=b"])
+    assert lines == PREFIX + ["--cloud", "b", "--", "server", "list"]
+
+
+def test_wrapper_other_arguments_unchanged(host):
+    check_wrapper_backend(host)
+    args = ["--debug", "server", "list", "--help", "-f", "json"]
+    assert wrapper_lines(host, args) == PREFIX + ["--"] + args
+
+
+def test_wrapper_argument_with_spaces_and_glob(host):
+    check_wrapper_backend(host)
+    args = ["server", "create", "--description", "a b *"]
+    lines = wrapper_lines(host, args)
+    assert lines == PREFIX + ["--"] + args
+    assert "a b *" in lines
+
+
+def test_wrapper_interactive_adds_tty(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(host, ["server", "list"], env="INTERACTIVE=true")
+    assert lines == [
+        "exec",
+        "-it",
+        "osismclient",
+        "osism",
+        "openstack",
+        "--",
+        "server",
+        "list",
+    ]
+
+
+def test_wrapper_parameters(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(host, ["server", "list"], env="PARAMETERS='--user 1000'")
+    assert lines[:4] == ["exec", "--user", "1000", "osismclient"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["server", "list", "--os-cloud"],
+        ["server", "list", "--os-cloud="],
+        ["server", "list", "--os-cloud", ""],
+    ],
+)
+def test_wrapper_os_cloud_without_value(host, args):
+    check_wrapper_backend(host)
+    result = run_wrapper(host, args, env="OS_CLOUD=bar")
+    assert result.rc == 2
+    assert "openstack: --os-cloud requires a value" in result.stderr
+    assert CALLED not in result.stderr
+
+
+def test_wrapper_non_interactive_has_no_stdin_flag(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(host, ["server", "list"])
+    assert "-i" not in lines
+    assert "-it" not in lines
+
+
+def test_wrapper_does_not_drain_stdin_in_loop(host):
+    check_wrapper_backend(host)
+    cmd = (
+        "printf 'a\\nb\\n' | while read x; do "
+        '/usr/local/bin/openstack server show "$x"; echo "got $x"; done'
+    )
+    # Like docker exec: stdin is read only when -i / -it was passed.
+    drain = 'case " $* " in *" -i"*) cat >/dev/null;; esac'
+    result = run_wrapper(host, [], fake_extra=drain, cmd=cmd)
+    assert result.rc == 0, result.stderr
+    assert "got a" in result.stdout.splitlines()
+    assert "got b" in result.stdout.splitlines()
