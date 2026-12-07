@@ -17,12 +17,18 @@ rsyslog_fluentd: true
 rsyslog_fluentd_host: 127.0.0.1
 rsyslog_fluentd_port: 5140
 
+# Forward the auth and authpriv facilities (sshd, sudo, ...) as well.
+rsyslog_fluentd_forward_auth: false
+
 ##########################
 # additional rsyslog
 
 rsyslog_additional_protocol: udp
 rsyslog_additional_host: ""
 rsyslog_additional_port: 5140
+
+# Forward the auth and authpriv facilities (sshd, sudo, ...) as well.
+rsyslog_additional_forward_auth: true
 
 ##########################
 # logrotate

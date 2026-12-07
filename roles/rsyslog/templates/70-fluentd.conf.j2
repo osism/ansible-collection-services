@@ -1,2 +1,3 @@
+{% set rsyslog_forward_auth = rsyslog_fluentd_forward_auth %}
 {% set rsyslog_forward_action = '@' ~ rsyslog_fluentd_host ~ ':' ~ rsyslog_fluentd_port %}
 {% include 'forward-condition.j2' %}

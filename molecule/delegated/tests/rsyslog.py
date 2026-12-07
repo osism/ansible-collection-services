@@ -153,6 +153,6 @@ def test_forward_filter(host):
     assert result.rc == 0, result.stderr
     seen = json.loads(result.stdout)
 
-    # Ansible module lines never leave the host
-    assert seen[fluentd_port] == ["auth", "end", "plain", "python3"]
+    # Ansible module lines never leave the host; auth only where enabled
+    assert seen[fluentd_port] == ["end", "plain", "python3"]
     assert seen[additional_port] == ["auth", "end", "plain", "python3"]
