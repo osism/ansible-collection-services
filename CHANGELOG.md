@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This file was started on December 19, 2020. Changes prior to this date are not included in the CHANGELOG.
 
+## [v0.20261217.0] - 2026-12-17
+
+### Added
+- Add ipmi_exporter role to collect Prometheus IPMI metrics from a node's BMC (osism/ansible-collection-services#2220, contributed by Freerk-Ole Zakfeld (@fzakfeld))
+- Add snmp_exporter role to collect Prometheus SNMP metrics from devices such as switches or PDUs (osism/ansible-collection-services#2219, contributed by Freerk-Ole Zakfeld (@fzakfeld))
+
+### Changed
+- openstackclient: Delegate the openstack wrapper to osism openstack in the osismclient container by default, so credentials are resolved from the vault-encrypted secrets.yml instead of the removed secure.yml (osism/ansible-collection-services#2212)
+
 ## [v0.20261207.0] - 2026-12-07
 
 ### Fixed
