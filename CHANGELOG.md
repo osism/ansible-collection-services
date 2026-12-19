@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This file was started on December 19, 2020. Changes prior to this date are not included in the CHANGELOG.
 
+## [v0.20261219.0] - 2026-12-19
+
+### Fixed
+- Pass `--no-cloud` to the osismclient openstack wrapper when no cloud is named, so calls bringing their own authentication (e.g. OIDC federation login) are no longer broken by a merged-in admin profile (osism/ansible-collection-services#2223)
+
 ## [v0.20261218.0] - 2026-12-18
 
 ### Changed
