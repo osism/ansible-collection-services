@@ -44,7 +44,9 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-cloud_args=()
+# With no cloud named, select no profile: calls that bring their own
+# authentication as options must not get the admin profile merged in.
+cloud_args=(--no-cloud)
 if [[ -n "$cloud" ]]; then
     cloud_args=(--cloud "$cloud")
 fi

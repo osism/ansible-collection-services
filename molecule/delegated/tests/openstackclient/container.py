@@ -125,7 +125,31 @@ def check_wrapper_backend(host):
 
 def test_wrapper_plain(host):
     check_wrapper_backend(host)
-    assert wrapper_lines(host, ["server", "list"]) == PREFIX + ["--", "server", "list"]
+    assert wrapper_lines(host, ["server", "list"]) == PREFIX + [
+        "--no-cloud",
+        "--",
+        "server",
+        "list",
+    ]
+
+
+def test_wrapper_own_auth_options_select_no_cloud(host):
+    check_wrapper_backend(host)
+    args = [
+        "--os-auth-type",
+        "v3oidcpassword",
+        "--os-auth-url",
+        "https://keystone.example.invalid/v3",
+        "token",
+        "issue",
+    ]
+    assert wrapper_lines(host, args) == PREFIX + ["--no-cloud", "--"] + args
+
+
+def test_wrapper_empty_os_cloud_env_selects_no_cloud(host):
+    check_wrapper_backend(host)
+    lines = wrapper_lines(host, ["server", "list"], env="OS_CLOUD=")
+    assert lines == PREFIX + ["--no-cloud", "--", "server", "list"]
 
 
 @pytest.mark.parametrize(
@@ -169,14 +193,14 @@ def test_wrapper_os_cloud_last_wins_anywhere(host):
 def test_wrapper_other_arguments_unchanged(host):
     check_wrapper_backend(host)
     args = ["--debug", "server", "list", "--help", "-f", "json"]
-    assert wrapper_lines(host, args) == PREFIX + ["--"] + args
+    assert wrapper_lines(host, args) == PREFIX + ["--no-cloud", "--"] + args
 
 
 def test_wrapper_argument_with_spaces_and_glob(host):
     check_wrapper_backend(host)
     args = ["server", "create", "--description", "a b *"]
     lines = wrapper_lines(host, args)
-    assert lines == PREFIX + ["--"] + args
+    assert lines == PREFIX + ["--no-cloud", "--"] + args
     assert "a b *" in lines
 
 
@@ -189,6 +213,7 @@ def test_wrapper_interactive_adds_tty(host):
         "osismclient",
         "osism",
         "openstack",
+        "--no-cloud",
         "--",
         "server",
         "list",
