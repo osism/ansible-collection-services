@@ -10,7 +10,7 @@ distribution packages, and the `/usr/local/bin/openstack` wrapper.
 
 | Value             | Behaviour                                                                  |
 |-------------------|----------------------------------------------------------------------------|
-| `osismclient`     | Runs `osism openstack [--cloud <cloud>] -- <arguments>` in the `osismclient` container. |
+| `osismclient`     | Runs `osism openstack --cloud <cloud> -- <arguments>`, or `osism openstack --no-cloud -- <arguments>`, in the `osismclient` container. |
 | `openstackclient` | Runs `openstack <arguments>` in the `openstackclient` container (the previous wrapper, unchanged). |
 
 Default: `osismclient` on hosts in the `manager` group, `openstackclient` on
@@ -25,13 +25,18 @@ profiles that carry their credentials in `clouds.yml` or need no password.
 With `osismclient`, `os_password_<cloud>` from the vault-encrypted
 environment is used, so no `secure.yml` is needed. `--os-cloud` (anywhere on
 the command line, `--os-cloud X` or `--os-cloud=X`) and `$OS_CLOUD` select the
-cloud; the last `--os-cloud` wins. With neither, the cloud is `admin`. All
+cloud; the last `--os-cloud` wins. With neither, no cloud profile is
+selected and no password is added (`--no-cloud`): authentication comes from
+the options on the command line, as with the plain OpenStack client, e.g.
+`--os-auth-type v3oidcpassword …` for a login through a federated identity
+provider. A call that names no cloud and passes no credentials fails. All
 other arguments are passed on unchanged.
 
 The `osism` image must be the release that contains the python-osism
 credential changes (the same OSISM release as this collection change).
 v0.20261202.0 is only the floor at which the wrapper works at all, without
-those fixes.
+those fixes. An `osism` image without `--no-cloud` rejects every call that
+names no cloud.
 
 Setting the manager back to the previous wrapper is meant for two cases:
 sites that pin the `osism` image to an older release and still keep a plain
@@ -56,9 +61,10 @@ upgrade guide) installs the new wrapper.
   appear as osism log lines (timestamped, coloured) on stderr. stdout is
   untouched.
 - When redis holds no vault password (after every manager container recreate,
-  until `osism set vault password`), every `openstack` call, `--help` and
-  `--version` included, aborts with the vault error. If a plain `secure.yml`
-  is present, it falls back to that with a warning.
+  until `osism set vault password`), every `openstack` call that names a
+  cloud aborts with the vault error. If a plain `secure.yml` is present, it
+  falls back to that with a warning. Calls that name no cloud need no vault
+  password.
 - File arguments are paths inside the `osismclient` container: its working
   directory (`/`), `/opt/configuration` and `/data` (read-only).
 - Input files move. The `openstackclient` container started in
